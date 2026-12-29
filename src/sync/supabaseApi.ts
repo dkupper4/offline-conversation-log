@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import type { Conversation } from '../types';
-import { isRejection, RejectedError, type SyncApi } from './api';
+import type { Conflict, Conversation } from '../types';
+import { isRejection, RejectedError, type OfficeApi, type SyncApi } from './api';
 
 const COLUMNS = 'id, owner_id, version, person_name, met_on, notes, follow_up, follow_up_on';
 const TIMEOUT_MS = 30_000;
@@ -19,7 +19,7 @@ function check(error: { message: string; code?: string } | null): void {
     : new Error(error.message, { cause: error });
 }
 
-export function createSupabaseApi(url: string, publishableKey: string): SyncApi {
+export function createSupabaseApi(url: string, publishableKey: string): SyncApi & OfficeApi {
   const supabase = createClient(url, publishableKey, {
     auth: { detectSessionInUrl: false },
     global: { fetch: fetchWithTimeout },
@@ -32,6 +32,15 @@ export function createSupabaseApi(url: string, publishableKey: string): SyncApi 
     // the first one's entries.
     check(error);
     return data.session !== null;
+  }
+
+  async function fetchConflicts(conversationId: string): Promise<Conflict[]> {
+    const { data, error } = await supabase
+      .from('conflicts')
+      .select('id, conversation_id, field, kept_value, other_value, rule, created_at')
+      .eq('conversation_id', conversationId);
+    check(error);
+    return data ?? [];
   }
 
   return {
@@ -51,7 +60,21 @@ export function createSupabaseApi(url: string, publishableKey: string): SyncApi 
         p_fields: change.fields,
       });
       check(error);
-      return data as Conversation;
+      const entry = data as Conversation;
+      return { entry, conflicts: entry.version > 1 ? await fetchConflicts(entry.id) : [] };
+    },
+
+    async editFromOffice(id, fields) {
+      const current = await supabase.from('conversations').select('version').eq('id', id).single();
+      check(current.error);
+      const { error } = await supabase.rpc('save_change', {
+        p_change_id: crypto.randomUUID(),
+        p_conversation_id: id,
+        p_base_version: current.data!.version,
+        p_fields: fields,
+        p_source: 'office',
+      });
+      check(error);
     },
 
     async listVersions() {

@@ -73,3 +73,46 @@ test('a reply lost after the server saved causes a retry, not a duplicate', asyn
   expect(await onServer(page, 'conversations')).toMatchObject([{ version: 1 }]);
   expect(await onServer(page, 'applied_changes')).toHaveLength(1);
 });
+
+test('an entry edited in two places shows both versions and which one won', async ({
+  page,
+}, info) => {
+  await open(page);
+  await log(page, 'Eli Example');
+  await expect(page.getByText('Synced', { exact: true })).toBeVisible({ timeout: 15_000 });
+
+  await page.getByText('Demo tools').click();
+  await page.getByLabel('Work offline').check();
+  await page.getByRole('button', { name: /Eli Example/ }).click();
+  await page.getByLabel('Name').fill('Phone Name');
+  await page.getByLabel('Notes').fill('Phone notes');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(WAITING)).toBeVisible();
+
+  await page.getByText('Demo tools').click();
+  for (const [field, value] of [
+    ['Name', 'Office Name'],
+    ['Notes', 'Office notes'],
+  ] as const) {
+    await page.getByLabel('Field').selectOption(field);
+    await page.getByLabel('Office\'s version').fill(value);
+    await page.getByRole('button', { name: 'Save as the office' }).click();
+    await expect(page.getByText('Saved on the server.')).toBeVisible();
+  }
+  await expect(page.getByText(WAITING)).toBeVisible();
+  await page.getByLabel('Work offline').uncheck();
+
+  await expect(page.getByText('Needs a look')).toBeVisible({ timeout: 15_000 });
+  const entry = page.getByRole('listitem');
+  await expect(entry.getByRole('button', { name: /Office Name.*Phone notes/ })).toBeVisible();
+  for (const text of ['Office Name', 'Phone Name', 'Office notes', 'Phone notes']) {
+    await expect(entry.locator('dd', { hasText: text })).toBeVisible();
+  }
+  await page.screenshot({ path: info.outputPath('conflict.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.getByText('Synced', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByText('Edited in two places').click();
+  await expect(entry.locator('dd', { hasText: 'Office notes' })).toBeVisible();
+});

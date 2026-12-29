@@ -1,6 +1,6 @@
 import { db } from '../db';
 import type { Conversation, OutboxChange } from '../types';
-import { RejectedError, type SyncApi } from './api';
+import { RejectedError, type SavedChange, type SyncApi } from './api';
 
 const FETCH_SIZE = 50;
 
@@ -39,11 +39,19 @@ async function sendChanges(api: SyncApi): Promise<void> {
   }
 }
 
-/** Only now, with the server's confirmation in hand, does a change leave the outbox. */
-async function confirmChange(change: OutboxChange, saved: Conversation): Promise<void> {
-  await db.transaction('rw', db.conversations, db.outbox, async () => {
+/**
+ * Only now, with the server's confirmation in hand, does a change leave the outbox.
+ * Its conflicts are stored in the same step, so an entry never says "Synced" first
+ * and "Needs a look" a moment later.
+ */
+async function confirmChange(change: OutboxChange, saved: SavedChange): Promise<void> {
+  await db.transaction('rw', db.conversations, db.outbox, db.conflicts, async () => {
     await db.outbox.delete(change.seq!);
-    await storeFromServer(saved);
+    await storeFromServer(saved.entry);
+    for (const conflict of saved.conflicts) {
+      // Leave known ones alone, so reviewed conflicts stay reviewed.
+      if (!(await db.conflicts.get(conflict.id))) await db.conflicts.add(conflict);
+    }
   });
 }
 
@@ -70,7 +78,7 @@ async function fetchNewer(api: SyncApi): Promise<void> {
 async function storeFromServer(entry: Conversation): Promise<void> {
   if ((await db.outbox.where('conversation_id').equals(entry.id).count()) > 0) return;
   const local = await db.conversations.get(entry.id);
-  if (local && local.version >= entry.version) return;
+  if (local && local.version > entry.version) return;
   await db.conversations.put({
     id: entry.id,
     owner_id: entry.owner_id,

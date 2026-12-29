@@ -7,6 +7,16 @@ export interface ConversationFields {
   follow_up_on: string | null;
 }
 
+export type FieldName = keyof ConversationFields;
+
+export const FIELD_NAMES = [
+  'person_name',
+  'met_on',
+  'notes',
+  'follow_up',
+  'follow_up_on',
+] as const satisfies readonly FieldName[];
+
 export interface Conversation extends ConversationFields {
   id: string;
   /** null until the phone has signed in. */
@@ -28,6 +38,19 @@ export interface OutboxChange {
   fields: Partial<ConversationFields>;
   /** Why the server refused this change, if it did. */
   rejected?: string;
+}
+
+/** Both values of a field that was edited in two places. */
+export interface Conflict {
+  id: string;
+  conversation_id: string;
+  field: FieldName;
+  kept_value: string | null;
+  other_value: string | null;
+  rule: 'phone_wins' | 'office_wins';
+  created_at: string;
+  /** Set on this phone once the organizer has seen it. */
+  reviewed?: boolean;
 }
 
 /** What an entry's label says about it. */

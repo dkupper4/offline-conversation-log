@@ -1,11 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
-import type { Conversation, SyncStatus } from './types';
+import type { Conflict, Conversation, SyncStatus } from './types';
 
-interface Loaded {
+export interface Loaded {
   conversations: Conversation[];
-  /** Entries with no status here have nothing left to send. */
-  unsent: Map<string, SyncStatus>;
+  /** Entries with no status here are synced. */
+  statuses: Map<string, SyncStatus>;
+  /** Conflicts for each entry, newest first. */
+  conflicts: Map<string, Conflict[]>;
+  /** Entries with a change the server refused. */
+  refused: Set<string>;
   failed: boolean;
 }
 
@@ -13,27 +17,48 @@ interface Loaded {
 export function useConversations(): Loaded | undefined {
   return useLiveQuery(async () => {
     try {
-      const [conversations, changes] = await Promise.all([
+      const [conversations, changes, allConflicts] = await Promise.all([
         db.conversations.toArray(),
         db.outbox.toArray(),
+        db.conflicts.toArray(),
       ]);
       conversations.sort(
         (a, b) =>
           b.met_on.localeCompare(a.met_on) || a.person_name.localeCompare(b.person_name),
       );
-      const unsent = new Map<string, SyncStatus>();
-      for (const { conversation_id: id, rejected } of changes) {
-        if (rejected) unsent.set(id, 'needsLook');
-        else if (!unsent.has(id)) unsent.set(id, 'waiting');
+      const statuses = new Map<string, SyncStatus>();
+      const conflicts = new Map<string, Conflict[]>();
+      const refused = new Set<string>();
+
+      allConflicts.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      for (const conflict of allConflicts) {
+        const id = conflict.conversation_id;
+        conflicts.set(id, [...(conflicts.get(id) ?? []), conflict]);
+        if (!conflict.reviewed) statuses.set(id, 'needsLook');
+      }
+      // Unsent work matters most, so "waiting" replaces an older "needs a look".
+      for (const change of changes) statuses.set(change.conversation_id, 'waiting');
+      for (const change of changes) {
+        if (!change.rejected) continue;
+        refused.add(change.conversation_id);
+        statuses.set(change.conversation_id, 'needsLook');
       }
       return {
         conversations,
-        unsent,
+        statuses,
+        conflicts,
+        refused,
         failed: false,
       };
     } catch (cause) {
       console.error(cause);
-      return { conversations: [], unsent: new Map<string, SyncStatus>(), failed: true };
+      return {
+        conversations: [],
+        statuses: new Map<string, SyncStatus>(),
+        conflicts: new Map<string, Conflict[]>(),
+        refused: new Set<string>(),
+        failed: true,
+      };
     }
   }, []);
 }

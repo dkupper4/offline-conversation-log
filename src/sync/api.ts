@@ -1,4 +1,14 @@
-import type { Conversation, OutboxChange } from '../types';
+import type { Conflict, Conversation, ConversationFields, OutboxChange } from '../types';
+
+export interface SavedChange {
+  entry: Conversation;
+  conflicts: Conflict[];
+}
+
+/** Demo only: changes an entry on the server as if a staff member did it. */
+export interface OfficeApi {
+  editFromOffice(id: string, fields: Partial<ConversationFields>): Promise<void>;
+}
 
 /** What the sync code needs from a server. Tests supply their own version. */
 export interface SyncApi {
@@ -6,8 +16,8 @@ export interface SyncApi {
   hasAccount(): Promise<boolean>;
   /** Signs in, creating an anonymous account if there isn't one. */
   signIn(): Promise<void>;
-  /** Sends one change and returns the entry as the server now has it. */
-  saveChange(change: OutboxChange): Promise<Conversation>;
+  /** Sends one change. Returns the entry as the server now has it, and its conflicts. */
+  saveChange(change: OutboxChange): Promise<SavedChange>;
   listVersions(): Promise<{ id: string; version: number }[]>;
   fetchEntries(ids: string[]): Promise<Conversation[]>;
 }

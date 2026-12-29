@@ -1,7 +1,5 @@
 import { db } from './db';
-import { LIMITS, type Conversation, type ConversationFields } from './types';
-
-const FIELD_NAMES = ['person_name', 'met_on', 'notes', 'follow_up', 'follow_up_on'] as const;
+import { FIELD_NAMES, LIMITS, type Conversation, type ConversationFields } from './types';
 
 function clean(input: ConversationFields): ConversationFields {
   const fields: ConversationFields = {

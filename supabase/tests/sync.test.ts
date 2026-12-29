@@ -5,7 +5,7 @@ import { db } from '../../src/db';
 import { createConversation, editConversation } from '../../src/saveConversation';
 import { isRejection, RejectedError, type SyncApi } from '../../src/sync/api';
 import { syncOnce } from '../../src/sync/syncOnce';
-import type { Conversation, ConversationFields } from '../../src/types';
+import type { Conflict, Conversation, ConversationFields } from '../../src/types';
 import { createTestDb, runAs, USER_A } from './testDb';
 
 // The phone's real sync code talking to the real database function, with a
@@ -43,7 +43,7 @@ const api: SyncApi = {
     signIns += 1;
   },
   async saveChange(change) {
-    const [saved] = await query<Conversation>(saveSql, [
+    const [entry] = await query<Conversation>(saveSql, [
       change.change_id,
       change.conversation_id,
       change.base_version,
@@ -54,7 +54,11 @@ const api: SyncApi = {
       dropReplies -= 1;
       throw new Error('Connection lost before the reply arrived');
     }
-    return saved!;
+    const conflicts = await query<Conflict>(
+      'select * from public.conflicts where conversation_id = $1',
+      [change.conversation_id],
+    );
+    return { entry: entry!, conflicts };
   },
   listVersions: () => query('select id, version from public.conversations'),
   fetchEntries: (ids) =>
@@ -74,6 +78,7 @@ beforeEach(async () => {
   await pg.exec('truncate public.conversations, public.applied_changes, public.conflicts');
   await db.conversations.clear();
   await db.outbox.clear();
+  await db.conflicts.clear();
   signIns = 0;
   dropReplies = 0;
   offline = false;
@@ -125,6 +130,38 @@ it('keeps both sides’ edits when they changed different fields', async () => {
   const merged = { person_name: 'Ana Corrected', notes: 'From phone' };
   expect(await onServer()).toMatchObject([merged]);
   expect(await onPhone(id)).toMatchObject(merged);
+});
+
+it('shows the winner on the entry and keeps the other value on the phone', async () => {
+  const id = await createConversation(input('Ana'));
+  await syncOnce(api);
+  await officeEdit(id, { person_name: 'Office Name', notes: 'Office notes' });
+  await editConversation(await onPhone(id), { ...input('Phone Name'), notes: 'Phone notes' });
+  dropReplies = 1; // A retry must not record the conflicts twice.
+  await expect(syncOnce(api)).rejects.toThrow('Connection lost');
+  await syncOnce(api);
+
+  expect(await onPhone(id)).toMatchObject({ person_name: 'Office Name', notes: 'Phone notes' });
+  const conflicts = await db.conflicts.orderBy('id').toArray();
+  expect(conflicts).toHaveLength(2);
+  expect(conflicts).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ field: 'notes', other_value: 'Office notes', rule: 'phone_wins' }),
+      expect.objectContaining({ field: 'person_name', other_value: 'Phone Name', rule: 'office_wins' }),
+    ]),
+  );
+});
+
+it('keeps a reviewed conflict reviewed after later edits sync', async () => {
+  const id = await createConversation(input('Ana'));
+  await syncOnce(api);
+  await officeEdit(id, { notes: 'Office notes' });
+  await editConversation(await onPhone(id), { ...input('Ana'), notes: 'Phone notes' });
+  await syncOnce(api);
+  await db.conflicts.toCollection().modify({ reviewed: true });
+  await editConversation(await onPhone(id), { ...input('Ana'), notes: 'Later' });
+  await syncOnce(api);
+  expect(await db.conflicts.toArray()).toMatchObject([{ reviewed: true }]);
 });
 
 it('collects an office edit when the phone has nothing to send', async () => {
