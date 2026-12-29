@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AppStatus } from './AppStatus';
 import { ConversationForm } from './ConversationForm';
 import { ConversationList } from './ConversationList';
 import { strings as t } from './strings';
@@ -17,6 +18,7 @@ export function App() {
       <header>
         <h1>{t.appName}</h1>
       </header>
+      <AppStatus hidden={screen.name === 'form'} />
       <main>
         {screen.name === 'form' ? (
           <ConversationForm

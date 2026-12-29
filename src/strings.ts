@@ -20,5 +20,8 @@ export const strings = {
   dateRequired: 'Choose the date you met.',
   saveError: "This wasn't saved. Your text is still here, so please try again.",
   waiting: 'Saved on this phone, waiting to sync',
+  offlineReady: 'Ready to work offline',
+  updateReady: 'A new version is ready.',
+  update: 'Update',
   footer: 'An independent demo. Not affiliated with Faith in Action.',
 };
