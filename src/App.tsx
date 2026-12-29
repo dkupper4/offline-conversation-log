@@ -38,7 +38,7 @@ export function App() {
             {data && !data.failed && (
               <ConversationList
                 conversations={data.conversations}
-                waitingIds={data.waitingIds}
+                unsent={data.unsent}
                 onEdit={(original) => setScreen({ name: 'form', original })}
               />
             )}

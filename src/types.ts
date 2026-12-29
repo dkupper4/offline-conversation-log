@@ -26,6 +26,11 @@ export interface OutboxChange {
   base_version: number;
   /** Only the fields that changed. */
   fields: Partial<ConversationFields>;
+  /** Why the server refused this change, if it did. */
+  rejected?: string;
 }
+
+/** What an entry's label says about it. */
+export type SyncStatus = 'waiting' | 'synced' | 'needsLook';
 
 export const LIMITS = { person_name: 120, notes: 4000, follow_up: 500 } as const;

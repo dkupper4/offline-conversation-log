@@ -1,15 +1,15 @@
 import { formatDate } from './dates';
 import { strings as t } from './strings';
-import type { Conversation } from './types';
+import type { Conversation, SyncStatus } from './types';
 
 interface Props {
   conversations: Conversation[];
-  /** IDs of entries with a change still in the outbox. */
-  waitingIds: Set<string>;
+  /** Status of entries with a change still in the outbox. The rest are synced. */
+  unsent: Map<string, SyncStatus>;
   onEdit: (conversation: Conversation) => void;
 }
 
-export function ConversationList({ conversations, waitingIds, onEdit }: Props) {
+export function ConversationList({ conversations, unsent, onEdit }: Props) {
   if (conversations.length === 0) return <p className="empty">{t.empty}</p>;
 
   return (
@@ -29,10 +29,19 @@ export function ConversationList({ conversations, waitingIds, onEdit }: Props) {
                 {entry.follow_up_on && formatDate(entry.follow_up_on, t.locale)}
               </span>
             )}
-            {waitingIds.has(entry.id) && <span className="status">{t.waiting}</span>}
+            <Status status={unsent.get(entry.id) ?? 'synced'} />
           </button>
         </li>
       ))}
     </ul>
+  );
+}
+
+function Status({ status }: { status: SyncStatus }) {
+  return (
+    <>
+      <span className={`status ${status}`}>{t.status[status]}</span>
+      {status === 'needsLook' && <span className="entry-follow">{t.rejected}</span>}
+    </>
   );
 }

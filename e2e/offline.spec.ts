@@ -1,5 +1,6 @@
 import { chromium, expect, test, type Page } from '@playwright/test';
 import { preview } from 'vite';
+import { blockSupabase } from './helpers';
 
 const PORT = 4199;
 const URL = `http://localhost:${PORT}/`;
@@ -15,11 +16,14 @@ async function log(page: Page, name: string) {
 test('saves offline and still has the entries after closing and reopening offline', async ({}, info) => {
   const profile = info.outputPath('profile');
   // Uses the Chrome already on this computer, with a separate empty profile.
-  const open = () =>
-    chromium.launchPersistentContext(profile, {
+  const open = async () => {
+    const opened = await chromium.launchPersistentContext(profile, {
       channel: 'chrome',
       viewport: { width: 360, height: 740 },
     });
+    await blockSupabase(opened);
+    return opened;
+  };
 
   const server = await preview({ preview: { port: PORT, strictPort: true } });
   let context = await open();

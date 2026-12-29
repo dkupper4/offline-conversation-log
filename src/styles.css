@@ -88,6 +88,8 @@ button.secondary { background: transparent; color: var(--action); }
   color: var(--waiting-ink);
   font-size: 0.875rem;
 }
+.status.synced { background: #d9ebe3; color: #143d2b; }
+.status.needsLook { background: #fbdcd9; color: #7a1510; }
 
 form { display: grid; }
 label { margin: 1rem 0 0.25rem; font-weight: 600; }

@@ -19,7 +19,12 @@ export const strings = {
   nameRequired: 'Enter a name.',
   dateRequired: 'Choose the date you met.',
   saveError: "This wasn't saved. Your text is still here, so please try again.",
-  waiting: 'Saved on this phone, waiting to sync',
+  status: {
+    waiting: 'Saved on this phone, waiting to sync',
+    synced: 'Synced',
+    needsLook: 'Needs a look',
+  },
+  rejected: "The server didn't accept this entry. It's still saved on this phone.",
   offlineReady: 'Ready to work offline',
   updateReady: 'A new version is ready.',
   update: 'Update',

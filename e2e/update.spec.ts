@@ -1,5 +1,6 @@
 import { chromium, expect, test } from '@playwright/test';
 import { build, preview } from 'vite';
+import { blockSupabase } from './helpers';
 
 const PORT = 4198;
 
@@ -22,6 +23,7 @@ test('a new version waits until the form is closed, then updates on request', as
   const context = await chromium.launchPersistentContext(info.outputPath('profile'), {
     channel: 'chrome',
   });
+  await blockSupabase(context);
   try {
     const page = await context.newPage();
     await page.goto(`http://localhost:${PORT}/`);

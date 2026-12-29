@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { localDate } from './dates';
 import { protectStorage } from './protectStorage';
 import { createConversation, editConversation } from './saveConversation';
+import { requestSync } from './sync';
 import { strings as t } from './strings';
 import { LIMITS, type Conversation, type ConversationFields } from './types';
 
@@ -38,6 +39,7 @@ export function ConversationForm({ original, onDone }: Props) {
     try {
       if (original) await editConversation(original, values);
       else await createConversation(values);
+      void requestSync();
       void protectStorage();
       onDone();
     } catch (cause) {

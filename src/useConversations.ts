@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
-import type { Conversation } from './types';
+import type { Conversation, SyncStatus } from './types';
 
 interface Loaded {
   conversations: Conversation[];
-  waitingIds: Set<string>;
+  /** Entries with no status here have nothing left to send. */
+  unsent: Map<string, SyncStatus>;
   failed: boolean;
 }
 
@@ -20,14 +21,19 @@ export function useConversations(): Loaded | undefined {
         (a, b) =>
           b.met_on.localeCompare(a.met_on) || a.person_name.localeCompare(b.person_name),
       );
+      const unsent = new Map<string, SyncStatus>();
+      for (const { conversation_id: id, rejected } of changes) {
+        if (rejected) unsent.set(id, 'needsLook');
+        else if (!unsent.has(id)) unsent.set(id, 'waiting');
+      }
       return {
         conversations,
-        waitingIds: new Set(changes.map((change) => change.conversation_id)),
+        unsent,
         failed: false,
       };
     } catch (cause) {
       console.error(cause);
-      return { conversations: [], waitingIds: new Set<string>(), failed: true };
+      return { conversations: [], unsent: new Map<string, SyncStatus>(), failed: true };
     }
   }, []);
 }
