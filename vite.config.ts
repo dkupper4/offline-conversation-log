@@ -28,7 +28,7 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'supabase/tests/**/*.test.ts'],
     // A zone behind UTC, so tests catch evening dates rolling over to tomorrow.
     env: { TZ: 'America/New_York' },
     setupFiles: ['fake-indexeddb/auto'],
