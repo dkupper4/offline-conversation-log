@@ -1,11 +1,12 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { strings as t } from './strings';
+import { useStrings } from './i18n';
 
 /**
  * Says when the app is ready to open offline, and offers new versions.
  * Hidden while a form is open, because updating reloads the page.
  */
 export function AppStatus({ hidden }: { hidden: boolean }) {
+  const t = useStrings();
   const {
     offlineReady: [offlineReady],
     needRefresh: [needRefresh],

@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { localDate } from './dates';
 import { protectStorage } from './protectStorage';
 import { createConversation, editConversation } from './saveConversation';
 import { requestSync } from './sync';
-import { strings as t } from './strings';
+import { useStrings } from './i18n';
 import { LIMITS, type Conversation, type ConversationFields } from './types';
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function ConversationForm({ original, onDone }: Props) {
+  const t = useStrings();
   const [values, setValues] = useState<ConversationFields>(
     () =>
       original ?? {
@@ -23,16 +24,29 @@ export function ConversationForm({ original, onDone }: Props) {
         follow_up_on: null,
       },
   );
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'' | 'nameRequired' | 'dateRequired' | 'saveError'>('');
   const [saving, setSaving] = useState(false);
+
+  const heading = useRef<HTMLHeadingElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const dateInput = useRef<HTMLInputElement>(null);
+
+  // Tells screen readers the screen changed, and moves keyboard users into it.
+  useEffect(() => heading.current?.focus(), []);
 
   const set = (change: Partial<ConversationFields>) => setValues({ ...values, ...change });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
-    if (!values.person_name.trim()) return setError(t.nameRequired);
-    if (!values.met_on) return setError(t.dateRequired);
+    if (!values.person_name.trim()) {
+      setError('nameRequired');
+      return nameInput.current?.focus();
+    }
+    if (!values.met_on) {
+      setError('dateRequired');
+      return dateInput.current?.focus();
+    }
 
     setSaving(true);
     setError('');
@@ -44,18 +58,21 @@ export function ConversationForm({ original, onDone }: Props) {
       onDone();
     } catch (cause) {
       console.error(cause);
-      setError(t.saveError);
+      setError('saveError');
       setSaving(false);
     }
   }
 
   return (
     <form onSubmit={submit} noValidate>
-      <h2>{original ? t.editTitle : t.newTitle}</h2>
+      <h2 ref={heading} tabIndex={-1}>{original ? t.editTitle : t.newTitle}</h2>
 
-      <label htmlFor="person_name">{t.personName}</label>
+      <label htmlFor="person_name">{t.fields.person_name}</label>
       <input
         id="person_name"
+        ref={nameInput}
+        aria-invalid={error === 'nameRequired'}
+        aria-describedby="form_error"
         autoComplete="off"
         required
         maxLength={LIMITS.person_name}
@@ -63,9 +80,12 @@ export function ConversationForm({ original, onDone }: Props) {
         onChange={(e) => set({ person_name: e.target.value })}
       />
 
-      <label htmlFor="met_on">{t.metOn}</label>
+      <label htmlFor="met_on">{t.fields.met_on}</label>
       <input
         id="met_on"
+        ref={dateInput}
+        aria-invalid={error === 'dateRequired'}
+        aria-describedby="form_error"
         type="date"
         required
         value={values.met_on}
@@ -73,7 +93,7 @@ export function ConversationForm({ original, onDone }: Props) {
       />
 
       <label htmlFor="notes">
-        {t.notes} <span className="optional">{t.optional}</span>
+        {t.fields.notes} <span className="optional">{t.optional}</span>
       </label>
       <textarea
         id="notes"
@@ -84,7 +104,7 @@ export function ConversationForm({ original, onDone }: Props) {
       />
 
       <label htmlFor="follow_up">
-        {t.followUp} <span className="optional">{t.optional}</span>
+        {t.fields.follow_up} <span className="optional">{t.optional}</span>
       </label>
       <input
         id="follow_up"
@@ -94,7 +114,7 @@ export function ConversationForm({ original, onDone }: Props) {
       />
 
       <label htmlFor="follow_up_on">
-        {t.followUpOn} <span className="optional">{t.optional}</span>
+        {t.fields.follow_up_on} <span className="optional">{t.optional}</span>
       </label>
       <input
         id="follow_up_on"
@@ -103,8 +123,8 @@ export function ConversationForm({ original, onDone }: Props) {
         onChange={(e) => set({ follow_up_on: e.target.value || null })}
       />
 
-      <p className="error" role="alert">
-        {error}
+      <p className="error" role="alert" id="form_error">
+        {error && t[error]}
       </p>
       <div className="actions">
         <button type="button" className="secondary" onClick={onDone} disabled={saving}>

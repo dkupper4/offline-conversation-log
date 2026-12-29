@@ -1,6 +1,8 @@
-/** All screen text. Spanish and Haitian Creole are added in a later milestone. */
-export const strings = {
-  locale: 'en-US',
+/** All screen text. The other languages must have exactly the same entries. */
+export const en = {
+  language: 'Language',
+  /** Shown under the title until a speaker has reviewed the translation. */
+  draftNotice: '',
   appName: 'Conversation log',
   demoWarning: "Demo: please don't enter real people's information",
   add: 'Log a conversation',
@@ -8,11 +10,6 @@ export const strings = {
   editTitle: 'Edit conversation',
   empty: 'No conversations yet. Log your first one and it will be saved on this phone.',
   loadError: "Saved conversations couldn't be opened. Private browsing or full storage can cause this.",
-  personName: 'Name',
-  metOn: 'Date you met',
-  notes: 'Notes',
-  followUp: 'Follow-up',
-  followUpOn: 'Follow-up date',
   optional: '(optional)',
   save: 'Save',
   cancel: 'Cancel',
@@ -62,3 +59,5 @@ export const strings = {
   update: 'Update',
   footer: 'An independent demo. Not affiliated with Faith in Action.',
 };
+
+export type Strings = typeof en;

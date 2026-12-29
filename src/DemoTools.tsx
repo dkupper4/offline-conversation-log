@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { strings as t } from './strings';
+import { useStrings } from './i18n';
 import { editFromOffice, requestSync } from './sync';
 import { setWorkOffline, useWorkOffline } from './sync/workOffline';
 import { FIELD_NAMES, LIMITS, type Conversation, type FieldName } from './types';
 
 /** Lets one person play both the organizer and the office on one device. */
 export function DemoTools({ conversations }: { conversations: Conversation[] }) {
+  const t = useStrings();
   const workOffline = useWorkOffline();
   // The office can only edit entries that have reached the server.
   const onServer = conversations.filter((entry) => entry.version > 0);
@@ -32,6 +33,7 @@ export function DemoTools({ conversations }: { conversations: Conversation[] }) 
 }
 
 function OfficeForm({ entries }: { entries: Conversation[] }) {
+  const t = useStrings();
   const [chosenId, setChosenId] = useState('');
   const [field, setField] = useState<FieldName>('notes');
   const [value, setValue] = useState('');

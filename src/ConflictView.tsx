@@ -1,10 +1,11 @@
 import { formatDate } from './dates';
 import { db } from './db';
-import { strings as t } from './strings';
+import { useLanguage, useStrings } from './i18n';
 import type { Conflict } from './types';
 
 /** Shows both versions of each field that was edited in two places. */
 export function ConflictView({ conflicts }: { conflicts: Conflict[] }) {
+  const t = useStrings();
   const unreviewed = conflicts.some((conflict) => !conflict.reviewed);
 
   async function markReviewed() {
@@ -30,18 +31,20 @@ export function ConflictView({ conflicts }: { conflicts: Conflict[] }) {
 }
 
 function Versions({ conflict }: { conflict: Conflict }) {
+  const language = useLanguage();
+  const t = useStrings();
   const { field, rule } = conflict;
   const phoneWon = rule === 'phone_wins';
   const show = (value: string | null) => {
     if (!value) return t.blank;
-    return field === 'met_on' || field === 'follow_up_on' ? formatDate(value, t.locale) : value;
+    return field === 'met_on' || field === 'follow_up_on' ? formatDate(value, language) : value;
   };
   const kept = { who: phoneWon ? t.phone : t.office, value: show(conflict.kept_value) };
   const other = { who: phoneWon ? t.office : t.phone, value: show(conflict.other_value) };
 
   return (
     <section>
-      <h3>{t.fields[field]}</h3>
+      <h2>{t.fields[field]}</h2>
       <dl>
         <div className="kept">
           <dt>

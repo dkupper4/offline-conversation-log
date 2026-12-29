@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { checkScreen } from './helpers';
 import { loadEnv, preview, type PreviewServer } from 'vite';
 
 // Runs against the real Supabase project in .env.local. Each test leaves one
@@ -109,6 +110,10 @@ test('an entry edited in two places shows both versions and which one won', asyn
     await expect(entry.locator('dd', { hasText: text })).toBeVisible();
   }
   await page.screenshot({ path: info.outputPath('conflict.png'), fullPage: true });
+  for (const language of ['es', 'ht', 'en']) {
+    await page.locator('header select').selectOption(language);
+    await checkScreen(page);
+  }
 
   await page.getByRole('button', { name: 'Got it' }).click();
   await expect(page.getByText('Synced', { exact: true })).toBeVisible();
