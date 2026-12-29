@@ -1,0 +1,13 @@
+# Private context, never published
+PLAN.md
+
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+.vercel
+.claude/settings.local.json
+.DS_Store
+*.log

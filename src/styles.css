@@ -1,0 +1,94 @@
+:root {
+  --ink: #17242b;
+  --muted: #4d5d66;
+  --line: #c3ced4;
+  --page: #eef2f4;
+  --card: #fff;
+  --action: #0b5a75;
+  --waiting-bg: #fff0c9;
+  --waiting-ink: #664300;
+  --error: #a3201a;
+  color: var(--ink);
+  background: var(--page);
+  font: 1rem/1.45 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.25rem; }
+
+.app {
+  display: flex;
+  flex-direction: column;
+  max-width: 30rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+.demo-warning {
+  padding: 0.5rem 1rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.875rem;
+}
+header { padding: 1rem 1rem 0; }
+main { flex: 1; padding: 1rem; }
+footer { padding: 1rem; color: var(--muted); font-size: 0.875rem; }
+
+button, input, textarea { font: inherit; color: inherit; }
+button {
+  min-height: 3rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--action);
+  border-radius: 0.5rem;
+  background: var(--action);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.6; }
+button.secondary { background: transparent; color: var(--action); }
+:focus-visible { outline: 3px solid #e08a00; outline-offset: 2px; }
+.add { width: 100%; }
+
+.empty { padding: 2rem 0; color: var(--muted); }
+.entries { display: grid; gap: 0.75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.entry {
+  display: grid;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0.875rem;
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 400;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.entry-head { display: flex; justify-content: space-between; gap: 1rem; }
+.entry-head span { flex-shrink: 0; color: var(--muted); }
+.entry-notes { white-space: pre-wrap; }
+.entry-follow { color: var(--muted); }
+.status {
+  justify-self: start;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--waiting-bg);
+  color: var(--waiting-ink);
+  font-size: 0.875rem;
+}
+
+form { display: grid; }
+label { margin: 1rem 0 0.25rem; font-weight: 600; }
+.optional { color: var(--muted); font-weight: 400; }
+input, textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #75858e;
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+textarea { resize: vertical; }
+.error { min-height: 1.5rem; margin-top: 0.75rem; color: var(--error); }
+.actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem; margin-top: 0.5rem; }
