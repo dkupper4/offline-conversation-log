@@ -4,7 +4,16 @@ A phone-sized web app where a community organizer logs one-to-one conversations.
 
 **Live demo:** https://offline-conversation-log.vercel.app
 
-_A 60-second video will be linked here._
+### Try it in a minute
+
+Works in any browser, on a phone or computer, with nothing to install. Please use made-up names.
+
+1. Log a conversation and wait for "Synced".
+2. Open **Demo tools** and turn on **Work offline**. Tap your entry, change its notes and save. It now says it's waiting to sync.
+3. In **Demo tools**, under **Edit from the office**, choose your entry and **Notes**, type something different and tap **Save as the office**.
+4. Turn **Work offline** off. The entry shows both versions and which one was kept.
+
+To try it with no connection at all, add it to your home screen, open it once from the icon, then turn on airplane mode.
 
 ## Why I built it
 
@@ -54,7 +63,7 @@ I haven't built this part. My plan, based on Airtable's current API docs:
 - **Protection for a lost or shared phone.** Entries aren't encrypted by this app. Options include a PIN, a short offline login, keeping fewer entries on the phone, and clearing data remotely at the next connection.
 - **Trusted roles.** The demo tells the server whether an edit came from the phone or the office. A real app must work that out from the person's account.
 - **Reviewed translations.** Spanish and Haitian Creole are AI-written drafts that no speaker has checked.
-- **Testing on real phones**, especially low-cost Android phones on weak networks.
+- **Testing on Android**, especially low-cost phones on weak networks. So far I've tested on one iPhone: installed to the home screen, reopened in airplane mode, saved an entry, and synced after reconnecting.
 - **Abuse protection and cleanup.** There are limits per user, but no CAPTCHA and no removal of old demo accounts.
 
 ## How I used Claude Code
