@@ -2,7 +2,9 @@
 
 A phone-sized web app where a community organizer logs one-to-one conversations. It opens and saves with no signal, then syncs by itself when the connection returns.
 
-_The live demo and a 60-second video will be linked here._
+**Live demo:** https://offline-conversation-log.vercel.app
+
+_A 60-second video will be linked here._
 
 ## Why I built it
 
